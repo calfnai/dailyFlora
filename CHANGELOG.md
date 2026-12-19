@@ -1,5 +1,9 @@
 # DailyFlora Changelog
 
+## Unreleased - 2026-12-20
+
+- 新增独立的花束结构研究页，试做花瓣曲面、从扎口连续生长的枝条、节点叶片和三组空间构图。正式首页仍沿用原生成方式。 / Added an opt-in 3D study of petal surfaces, connected branching, leaf nodes and three bouquet silhouettes. The default homepage keeps the existing generator.
+
 > 自 `0.14.10` 起，新增版本记录使用中英文双语。 / Starting with `0.14.10`, all new release notes are written in both Chinese and English.
 
 ## Unreleased - 2026-08-16

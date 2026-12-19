@@ -1,0 +1,18 @@
+// Package the built Vite review page for a direct file:// handoff.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { rollup } from 'rollup';
+
+const root = resolve('dist/docs');
+const html = readFileSync(resolve(root, 'botanical-lab.html'), 'utf8');
+const entry = html.match(/<script type="module"[^>]* src="([^"]+)"><\/script>/);
+if (!entry) throw new Error('Build the review page with npm run build:vercel first.');
+const build = await rollup({ input: resolve(root, entry[1]) });
+const { output } = await build.generate({ format: 'iife', inlineDynamicImports: true });
+await build.close();
+const document = html.replace(entry[0], '').replace(/<link rel="modulepreload"[^>]*>/g, '')
+  .replace('</body>', () => '<script>' + output[0].code.replace(/<\/script/gi, '<\\/script') + '</script></body>');
+const file = resolve('.codex/runtime/DailyFlora-Botanical.html');
+mkdirSync(dirname(file), { recursive: true });
+writeFileSync(file, document);
+console.log(file);

@@ -1,5 +1,15 @@
 {
-  "updatedAt": "2026-08-16",
+  "updatedAt": "2026-12-20",
+  "botanicalStudy": {
+    "status": "review-needed",
+    "date": "2026-12-20",
+    "scope": "独立结构样稿，保留正式花束与定稿记录。先看三种轮廓的正侧背面，再检查花托、叶片归属与遮挡。",
+    "links": [
+      "./botanical-lab.html?habit=meadow&date=2026-12-20",
+      "./botanical-lab.html?habit=spire&date=2026-12-20",
+      "./botanical-lab.html?habit=cascade&date=2026-12-20"
+    ]
+  },
   "gate": {
     "status": "pass",
     "title": "0.73 正式源头花型门禁已更新",

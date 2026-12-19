@@ -12,6 +12,8 @@ import {
   type LeafOwnershipAudit,
   type PlantStemInstance
 } from './plantOwnership';
+import { buildBotanicalBouquet } from './botanical/bouquet';
+import type { Habit } from './botanical/architecture';
 import { buildConfirmedFoliage } from './realisticLeafForms';
 import {
   createRealisticFlower,
@@ -2263,7 +2265,10 @@ function buildSpecialCosmicLayer(spec: DailyBouquetSpec, quality: QualityProfile
   return group;
 }
 
+export type StructureMode = 'classic' | 'botanical' | Habit;
+
 export class BouquetScene {
+  private structure: StructureMode;
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
@@ -2328,7 +2333,8 @@ export class BouquetScene {
     flowerRecords: []
   };
 
-  constructor(canvas: HTMLCanvasElement, spec: DailyBouquetSpec, quality: QualityProfile) {
+  constructor(canvas: HTMLCanvasElement, spec: DailyBouquetSpec, quality: QualityProfile, structure: StructureMode = 'classic') {
+    this.structure = structure;
     this.canvas = canvas;
     this.spec = spec;
     this.quality = quality;
@@ -2356,7 +2362,8 @@ export class BouquetScene {
     this.resize();
   }
 
-  rebuild(spec: DailyBouquetSpec, quality: QualityProfile) {
+  rebuild(spec: DailyBouquetSpec, quality: QualityProfile, structure = this.structure) {
+    this.structure = structure;
     this.spec = spec;
     this.quality = quality;
     this.frameInterval = 1 / quality.targetFps;
@@ -2380,9 +2387,13 @@ export class BouquetScene {
     if (spec.special) {
       this.cosmicLayer.add(buildSpecialCosmicLayer(spec, quality));
     }
-    const flowers = buildFlowers(spec, quality);
+    const botanical = !spec.special && structure !== 'classic';
+    if (botanical) this.scene.fog = new THREE.Fog(spec.theme.background, 6.25, 13.2);
+    const flowers = botanical
+      ? buildBotanicalBouquet(spec, quality, structure === 'botanical' ? undefined : structure)
+      : buildFlowers(spec, quality);
     this.flowerRecords = flowers.flowerRecords;
-    const beforeLooseLeafCount = Math.floor(quality.leafCount * spec.leafDensity * (spec.special ? 0.68 : 1));
+    const beforeLooseLeafCount = botanical ? 0 : Math.floor(quality.leafCount * spec.leafDensity * (spec.special ? 0.68 : 1));
     const validation = validateLeafOwnership(flowers.stems, flowers.leaves);
     const temporaryLegacyStemCount = flowers.stems.filter((stem) => stem.source === 'temporary-legacy').length;
     const realisticStemIds = new Set(
@@ -2401,6 +2412,10 @@ export class BouquetScene {
       flowerCount: flowers.flowerRecords.length,
       flowerRecords: flowers.flowerRecords
     };
+    if (botanical) {
+      this.bouquet.add(flowers.object);
+      return;
+    }
     this.bouquet.add(
       buildSpecialDustRings(spec, quality),
       buildStemBundle(spec, flowers.stems),
@@ -2413,11 +2428,11 @@ export class BouquetScene {
     );
   }
 
-  setStaticCameraView(view: 'front' | 'side' | 'top') {
+  setStaticCameraView(view: 'front' | 'side' | 'top' | 'back') {
     this.clearRouteResumeTimer();
     this.routePausedByDrag = true;
     this.routeTime = 0;
-    this.cameraYaw = view === 'side' ? Math.PI / 2 : 0;
+    this.cameraYaw = view === 'side' ? Math.PI / 2 : view === 'back' ? Math.PI : 0;
     this.targetCameraYaw = this.cameraYaw;
     this.cameraPitch = view === 'top' ? 1.32 : view === 'side' ? 0.38 : 0.34;
     this.targetCameraPitch = this.cameraPitch;
@@ -2789,6 +2804,10 @@ export class BouquetScene {
     return this.setZoomOffset(this.zoomOffset + delta);
   }
 
+  cameraDistanceForViewport() {
+    return this.baseCameraDistance + this.zoomOffset;
+  }
+
   getZoomOffset() {
     return this.zoomOffset;
   }
@@ -2796,6 +2815,7 @@ export class BouquetScene {
   private disposeObject(object: THREE.Object3D) {
     object.traverse((node) => {
       const mesh = node as THREE.Mesh;
+      if (mesh instanceof THREE.InstancedMesh) mesh.dispose();
       if (mesh.geometry) mesh.geometry.dispose();
       const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
       const disposeMaterial = (item: THREE.Material) => {

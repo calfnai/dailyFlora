@@ -4,6 +4,7 @@ import type { DensityName, RenderQualityName } from './types';
 import { todayKey } from './random';
 import { bouquetDisplayName, createDailySpec, readParams } from './spec';
 import { resolveQuality } from './quality';
+import { flowerLabels } from './botanical/architecture';
 import { BouquetScene } from './bouquetScene';
 import { createSpecialSpec, readSpecialId, specialPathname, specialReferences, withBasePath } from './special';
 import { themes } from './themes';
@@ -363,7 +364,8 @@ let spec = specialReference
   ? createSpecialSpec(specialReference, searchParams.get('date') ? clampedRequestedDate : undefined)
   : createDailySpec(params.date, params.seed, selectedTheme);
 let followsToday = !specialReference && !searchParams.has('date') && !searchParams.has('seed');
-let scene = new BouquetScene(ui.canvas, spec, quality);
+const structure = searchParams.get('structure') === 'botanical' ? 'botanical' : 'classic';
+let scene = new BouquetScene(ui.canvas, spec, quality, structure);
 (window as Window & {
   __dailyFloraAudit?: () => ReturnType<BouquetScene['getDebugStats']>;
 }).__dailyFloraAudit = () => scene.getDebugStats();
@@ -480,6 +482,9 @@ function themeEnglishName() {
 }
 
 function flowerPlanText() {
+  if (structure === 'botanical' && !specialReference) {
+    return Object.values(flowerLabels).join(' / ');
+  }
   return spec.flowerPlan.items.map((item) => item.cn).join(' / ');
 }
 
