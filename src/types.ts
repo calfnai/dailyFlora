@@ -44,6 +44,7 @@ export type FlowerPlanRole = 'main' | 'secondary' | 'line' | 'cluster' | 'fruit'
 
 export interface FlowerPlanItem {
   typeId: FlowerTypeId;
+  smallFlower?: 'daisy' | 'ivory' | 'lemon' | 'rainbow';
   cn: string;
   en: string;
   role: FlowerPlanRole;

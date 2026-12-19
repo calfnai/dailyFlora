@@ -916,6 +916,7 @@ export function createSpikeFlower(options: FloraPrimitiveOptions) {
       cursor += 1;
     }
   }
+  group.userData.spikeBase = curve.getPoint(0).toArray();
   group.add(stem, florets);
   return applyRoot(group, options);
 }

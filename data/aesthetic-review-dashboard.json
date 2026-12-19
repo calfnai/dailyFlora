@@ -1,5 +1,12 @@
 {
   "updatedAt": "2026-12-20",
+  "feedbackReplay": {
+    "status": "experiment",
+    "date": "2026-12-20",
+    "source": "bouquet-feedback-review-2026-12-20.md",
+    "scope": "复核 6 月至 8 月的花束原始反馈和 12 月的保留要求。普通花束原样为对照，右侧结构试验未验收。",
+    "links": ["./composition-study.html?replay=1"]
+  },
   "compositionStudy": {
     "date": "2026-12-20",
     "ownerFeedback": "保留 DailyFlora 现有的赛博美感。发送照片学习和口述花束关系都难以解决问题。",

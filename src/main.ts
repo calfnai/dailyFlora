@@ -364,7 +364,8 @@ let spec = specialReference
   ? createSpecialSpec(specialReference, searchParams.get('date') ? clampedRequestedDate : undefined)
   : createDailySpec(params.date, params.seed, selectedTheme);
 let followsToday = !specialReference && !searchParams.has('date') && !searchParams.has('seed');
-const structure = searchParams.get('structure') === 'botanical' ? 'botanical' : 'classic';
+const requestedStructure = searchParams.get('structure');
+const structure = requestedStructure === 'botanical' || requestedStructure === 'relations' ? requestedStructure : 'classic';
 let scene = new BouquetScene(ui.canvas, spec, quality, structure);
 (window as Window & {
   __dailyFloraAudit?: () => ReturnType<BouquetScene['getDebugStats']>;

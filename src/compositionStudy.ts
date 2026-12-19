@@ -4,6 +4,10 @@ import { resolveQuality } from './quality';
 import { combinations, varyComposition } from './compositionChoices';
 
 const date = '2026-12-20';
+const replay = document.body.hasAttribute('data-replay') || new URLSearchParams(location.search).has('replay');
+const cameras = ['front', 'side', 'back', 'top'] as const;
+let cameraIndex = 0;
+let magnified = false;
 const quality = resolveQuality('high', 'high');
 const theme = document.querySelector('select')!;
 const grid = document.querySelector<HTMLElement>('#grid')!;
@@ -15,7 +19,7 @@ const help = document.querySelector('#help')!;
 const initialHelp = help.textContent;
 const votes = new Map<string, string>();
 const choices = () => votes.get(theme.value) ?? '---';
-let axis = 0;
+let axis = replay ? 3 : 0;
 let angle = 0;
 let pending = 0;
 
@@ -63,6 +67,19 @@ const panels = [...'ABC'].map((letter, index) => {
 });
 
 function mark() {
+  if (replay) {
+    tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === cameraIndex)));
+    const spec = createDailySpec(theme.value, theme.value);
+    document.querySelector('h2')!.textContent = spec.flowerPlan.cnName;
+    note.textContent = theme.value + (theme.value.startsWith('2026-07') ? '　/　已验收日期回看' : '');
+    document.querySelector<HTMLButtonElement>('#reset')!.textContent = magnified ? '看整束' : '看细节';
+    for (const { index, label, card } of panels) {
+      card.hidden = index === 2;
+      label.disabled = true;
+      label.querySelector('span')!.textContent = index === 0 ? '原样' : '结构调整';
+    }
+    return;
+  }
   const code = choices();
   tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === axis)));
   document.querySelector('h2')!.textContent = tabs[axis].textContent;
@@ -92,18 +109,18 @@ function draw(resize = false) {
       scene.resize();
       const { camera } = scene;
       const height = Math.max(4.08, 4.90 / camera.aspect);
-      camera.zoom = 2 * scene.cameraDistanceForViewport() * Math.tan(camera.fov * Math.PI / 360) / height;
+      camera.zoom = (magnified ? 3.9 : 2) * scene.cameraDistanceForViewport() * Math.tan(camera.fov * Math.PI / 360) / height;
       camera.updateProjectionMatrix();
     }
     scene.bouquet.rotation.y = angle;
-    scene.setStaticCameraView('front');
+    scene.setStaticCameraView(cameras[cameraIndex]);
   }
 }
 
 function display() {
   grid.classList.toggle('pair', axis === 3);
   mark();
-  const base = createDailySpec(date, date, theme.value);
+  const base = replay ? createDailySpec(theme.value, theme.value) : createDailySpec(date, date, theme.value);
   for (const panel of panels) {
     if (panel.card.hidden) continue;
     const code = axis === 3 ? choices() : '-'.repeat(axis) + panel.letter + '-'.repeat(2 - axis);
@@ -111,8 +128,9 @@ function display() {
     const key = theme.value + params;
     if (key === panel.key) continue;
     const spec = varyComposition(base, params);
-    if (panel.scene) panel.scene.rebuild(spec, quality);
-    else panel.scene = new BouquetScene(panel.canvas, spec, quality);
+    const mode = replay && panel.index === 1 ? 'relations' : 'classic';
+    if (panel.scene) panel.scene.rebuild(spec, quality, mode);
+    else panel.scene = new BouquetScene(panel.canvas, spec, quality, mode);
     panel.key = key;
     panel.card.style.backgroundColor = base.theme.background;
   }
@@ -123,23 +141,43 @@ function display() {
 Object.assign(window, { __dailyFloraStudyAudit: () => panels.filter(panel => !panel.card.hidden)
   .map(panel => panel.scene!.getDebugStats().flowerAudit.records) });
 
-for (const { value } of theme.options) {
-  try {
-    const saved = localStorage.getItem('dailyflora:study:01:' + value);
-    if (saved && combinations.test(saved)) votes.set(value, saved);
-  } catch { /* private browsing can disable storage */ }
-}
-tabs.forEach((tab, i) => { tab.onclick = () => { axis = i; display(); }; });
-theme.onchange = () => { angle = 0; display(); };
-document.querySelector<HTMLButtonElement>('#reset')!.onclick = () => { angle = 0; draw(); };
-copy.onclick = async () => {
-  const text = theme.selectedOptions[0].text + ' ' + choices();
-  try {
-    await navigator.clipboard.writeText(text);
-    copy.textContent = '已复制';
-  } catch {
-    note.textContent = '可直接复制　' + text;
+if (replay) {
+  document.title = 'DailyFlora · 花束回看';
+  document.querySelector('header small')!.textContent = '花束回看';
+  document.querySelector('nav')!.setAttribute('aria-label', '视角');
+  document.querySelector<HTMLElement>('footer .row')!.style.display = 'none';
+  help.textContent = '左右拖动同步旋转　·　选择日期回看同一天的两束花';
+  theme.setAttribute('aria-label', '样本日期');
+  const dates = ['12-03', '12-17', '12-20', '12-09', '07-07', '07-11', '07-13', '07-16'];
+  theme.replaceChildren(...dates.map(d => new Option(d.replace('-', ' 月 ') + ' 日', '2026-' + d)));
+  tabs.forEach((tab, i) => {
+    tab.textContent = ['正面', '侧面', '背面', '俯视'][i];
+    tab.onclick = () => { cameraIndex = i; angle = 0; mark(); draw(); };
+  });
+  document.querySelector<HTMLButtonElement>('#reset')!.onclick = () => {
+    magnified = !magnified;
+    mark();
+    draw(true);
+  };
+} else {
+  for (const { value } of theme.options) {
+    try {
+      const saved = localStorage.getItem('dailyflora:study:01:' + value);
+      if (saved && combinations.test(saved)) votes.set(value, saved);
+    } catch { /* private browsing can disable storage */ }
   }
-};
+  tabs.forEach((tab, i) => { tab.onclick = () => { axis = i; display(); }; });
+  document.querySelector<HTMLButtonElement>('#reset')!.onclick = () => { angle = 0; draw(); };
+  copy.onclick = async () => {
+    const text = theme.selectedOptions[0].text + ' ' + choices();
+    try {
+      await navigator.clipboard.writeText(text);
+      copy.textContent = '已复制';
+    } catch {
+      note.textContent = '可直接复制　' + text;
+    }
+  };
+}
+theme.onchange = () => { angle = 0; display(); };
 window.addEventListener('resize', () => draw(true));
 display();
