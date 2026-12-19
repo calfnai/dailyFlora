@@ -4,7 +4,19 @@ import type { FoliageProfileId, LeafArrangement, LeafInstanceRecord } from './pl
 
 export type FloraPrimitiveRole = 'hero' | 'secondary' | 'line' | 'cluster' | 'fruit' | 'filler';
 
+export const spikeForms = ['hyacinth', 'liatris', 'snapdragon'] as const;
+type SpikeForm = typeof spikeForms[number];
+
+// Three silhouettes of the abstract spike. Keep the untouched primitive
+// available for the archive and for its original approval in the lab.
+const spikeProfiles = {
+  hyacinth:   { length: 0.79, width: 1.24, florets: 1.08, bend: 1.4 },
+  liatris:    { length: 1.22, width: 0.78, florets: 0.94, bend: 2.7 },
+  snapdragon: { length: 1.02, width: 1.20, florets: 0.75, bend: 3.2 }
+};
+
 export interface FloraPrimitiveOptions {
+  spikeForm?: SpikeForm;
   seed: string;
   position: THREE.Vector3;
   scale: number;
@@ -874,9 +886,11 @@ export function createDaturaTrumpetFlower(options: FloraPrimitiveOptions) {
 export function createSpikeFlower(options: FloraPrimitiveOptions) {
   const rng = createRng(`${options.seed}:spike`);
   const group = new THREE.Group();
+  const form = options.spikeForm;
+  const profile = form && spikeProfiles[form];
   const silhouette = rng.value();
-  const height = (silhouette < 0.34 ? rng.range(1.18, 1.42) : silhouette < 0.68 ? rng.range(1.36, 1.62) : rng.range(1.52, 1.78)) + options.openness * 0.08;
-  const lean = new THREE.Vector3(rng.range(-0.035, 0.035), 0, rng.range(-0.035, 0.035));
+  const height = ((silhouette < 0.34 ? rng.range(1.18, 1.42) : silhouette < 0.68 ? rng.range(1.36, 1.62) : rng.range(1.52, 1.78)) + options.openness * 0.08) * (profile?.length ?? 1);
+  const lean = new THREE.Vector3(rng.range(-0.035, 0.035), 0, rng.range(-0.035, 0.035)).multiplyScalar(profile?.bend ?? 1);
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, -height * 0.52, 0),
     new THREE.Vector3(lean.x * 0.35, -height * 0.15, lean.z * 0.35),
@@ -887,20 +901,24 @@ export function createSpikeFlower(options: FloraPrimitiveOptions) {
     new THREE.TubeGeometry(curve, 8, 0.0095, 6),
     material(colorAt(options.colorPalette, 2), 0.9)
   );
-  const floretCount = Math.max(16, Math.round(rng.range(20, 34) * options.density));
+  const floretCount = Math.max(16, Math.round(rng.range(20, 34) * options.density * (profile?.florets ?? 1)));
   const florets = new THREE.InstancedMesh(petalGeometry(0.16, 0.045, 0.026), material(colorAt(options.colorPalette, 0)), floretCount * 4);
 
   let cursor = 0;
-  const activeStart = rng.range(0.05, 0.18);
-  const activeEnd = rng.range(0.72, 0.98);
+  const activeStart = form === 'liatris' ? rng.range(0.23, 0.45) : rng.range(0.05, 0.18);
+  const activeEnd = form ? rng.range(0.88, 0.99) : rng.range(0.72, 0.98);
   const radialScale = rng.range(0.56, 0.92);
   const petalScale = rng.range(0.58, 0.88);
   for (let i = 0; i < floretCount; i += 1) {
     const progress = i / Math.max(1, floretCount - 1);
     const t = activeStart + progress * (activeEnd - activeStart);
     const base = curve.getPoint(t);
-    const taper = (1.08 - progress * rng.range(0.36, 0.58)) * (0.82 + Math.sin(progress * Math.PI) * 0.12);
-    const angle = i * 2.39996 + rng.range(-0.38, 0.38);
+    const opening = form === 'liatris' ? 0.52 + 0.54 * Math.sqrt(progress)
+      : form === 'hyacinth' ? 0.7 + 0.32 * Math.sin(progress * Math.PI)
+      : form === 'snapdragon' ? 1.12 - 0.84 * progress ** 1.6
+      : (1.08 - progress * rng.range(0.36, 0.58)) * (0.82 + Math.sin(progress * Math.PI) * 0.12);
+    const taper = opening * (profile?.width ?? 1);
+    const angle = (form === 'snapdragon' ? (i % 2 ? 0.92 : -0.92) : i * 2.39996) + rng.range(-0.38, 0.38);
     const center = base.add(new THREE.Vector3(Math.cos(angle) * 0.07 * radialScale * taper, rng.range(-0.018, 0.018), Math.sin(angle) * 0.07 * radialScale * taper));
     for (let petal = 0; petal < 4; petal += 1) {
       const petalAngle = angle + (petal / 4) * Math.PI * 2;
@@ -916,6 +934,7 @@ export function createSpikeFlower(options: FloraPrimitiveOptions) {
       cursor += 1;
     }
   }
+  if (form) group.userData.spikeForm = form;
   group.userData.spikeBase = curve.getPoint(0).toArray();
   group.add(stem, florets);
   return applyRoot(group, options);

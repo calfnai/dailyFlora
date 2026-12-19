@@ -111,6 +111,7 @@
   "src/compositionChoices.ts",
   "src/compositionStudy.ts",
   "src/bouquetRelations.ts",
+  "src/dailyComposition.ts",
   "src/bouquetScene.ts",
   "src/extendedTypes.ts",
   "src/foxtailLilyApprovalLab.ts",

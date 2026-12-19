@@ -4,7 +4,8 @@ import { resolveQuality } from './quality';
 import { combinations, varyComposition } from './compositionChoices';
 
 const date = '2026-12-20';
-const replay = document.body.hasAttribute('data-replay') || new URLSearchParams(location.search).has('replay');
+const daily = document.body.hasAttribute('data-daily') || new URLSearchParams(location.search).has('daily');
+const replay = daily || document.body.hasAttribute('data-replay') || new URLSearchParams(location.search).has('replay');
 const cameras = ['front', 'side', 'back', 'top'] as const;
 let cameraIndex = 0;
 let magnified = false;
@@ -71,12 +72,12 @@ function mark() {
     tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === cameraIndex)));
     const spec = createDailySpec(theme.value, theme.value);
     document.querySelector('h2')!.textContent = spec.flowerPlan.cnName;
-    note.textContent = theme.value + (theme.value.startsWith('2026-07') ? '　/　已验收日期回看' : '');
+    note.textContent = theme.value + (daily && theme.value < date ? '　/　历史日期试排' : theme.value.startsWith('2026-07') ? '　/　已验收日期回看' : '');
     document.querySelector<HTMLButtonElement>('#reset')!.textContent = magnified ? '看整束' : '看细节';
     for (const { index, label, card } of panels) {
       card.hidden = index === 2;
       label.disabled = true;
-      label.querySelector('span')!.textContent = index === 0 ? '原样' : '结构调整';
+      label.querySelector('span')!.textContent = index === 0 ? '原样' : daily ? '重构稿' : '结构调整';
     }
     return;
   }
@@ -128,7 +129,7 @@ function display() {
     const key = theme.value + params;
     if (key === panel.key) continue;
     const spec = varyComposition(base, params);
-    const mode = replay && panel.index === 1 ? 'relations' : 'classic';
+    const mode = replay && panel.index === 1 ? (daily ? 'daily' : 'relations') : 'classic';
     if (panel.scene) panel.scene.rebuild(spec, quality, mode);
     else panel.scene = new BouquetScene(panel.canvas, spec, quality, mode);
     panel.key = key;
@@ -142,13 +143,16 @@ Object.assign(window, { __dailyFloraStudyAudit: () => panels.filter(panel => !pa
   .map(panel => panel.scene!.getDebugStats().flowerAudit.records) });
 
 if (replay) {
-  document.title = 'DailyFlora · 花束回看';
-  document.querySelector('header small')!.textContent = '花束回看';
+  const title = daily ? '花束重构' : '花束回看';
+  document.title = 'DailyFlora · ' + title;
+  document.querySelector('header small')!.textContent = title;
   document.querySelector('nav')!.setAttribute('aria-label', '视角');
   document.querySelector<HTMLElement>('footer .row')!.style.display = 'none';
   help.textContent = '左右拖动同步旋转　·　选择日期回看同一天的两束花';
   theme.setAttribute('aria-label', '样本日期');
-  const dates = ['12-03', '12-17', '12-20', '12-09', '07-07', '07-11', '07-13', '07-16'];
+  const dates = daily
+    ? ['12-20', '12-19', '12-17', '12-13', '12-09', '12-04', '12-03', '12-02', '07-07', '07-11', '07-13', '07-16']
+    : ['12-03', '12-17', '12-20', '12-09', '07-07', '07-11', '07-13', '07-16'];
   theme.replaceChildren(...dates.map(d => new Option(d.replace('-', ' 月 ') + ' 日', '2026-' + d)));
   tabs.forEach((tab, i) => {
     tab.textContent = ['正面', '侧面', '背面', '俯视'][i];

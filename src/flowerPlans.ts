@@ -262,3 +262,49 @@ export function getFlowerPlanById(id: string) {
 }
 
 export const flowerPlanCatalog = plans;
+
+// Draw only from accepted small single blooms. The digital main blooms,
+// line flowers, pale/coloured contrast, fruit and low clusters stay in place.
+const companions = {
+  cosmos: ['波斯菊', 'cosmos', 0.76],
+  anemone: ['银莲花', 'anemone', 0.73],
+  ranunculus: ['花毛茛', 'ranunculus', 0.79],
+  dahlia: ['小大丽花', 'mini dahlia', 0.72],
+  narcissus: ['洋水仙', 'narcissus', 0.78],
+  tulip: ['郁金香', 'tulip', 0.77],
+  phalaenopsis: ['小蝴蝶兰', 'phalaenopsis', 0.72]
+} as const;
+const companionChoices: Record<string, readonly (keyof typeof companions)[]> = {
+  'tropical-forest': ['tulip', 'phalaenopsis', 'ranunculus'],
+  'moon-white': ['narcissus', 'cosmos', 'phalaenopsis'],
+  'fairy-violet': ['anemone', 'phalaenopsis', 'cosmos'],
+  'sea-salt-lemon': ['narcissus', 'tulip', 'cosmos'],
+  'hillside-wild': ['cosmos', 'anemone', 'dahlia'],
+  'summer-pinwheel': ['ranunculus', 'dahlia', 'cosmos'],
+  'dopamine-field': ['anemone', 'ranunculus', 'tulip'],
+  'starry-night': ['anemone', 'cosmos', 'phalaenopsis'],
+  'dewberry-morning': ['narcissus', 'phalaenopsis', 'anemone'],
+  'lychee-garden-rainbow': ['dahlia', 'ranunculus', 'tulip']
+};
+
+// Some legacy slots have a generic typeId shared across several renderers.
+// Resolve the actual single bloom here for both selection and rendering.
+export function smallBloomType(item: FlowerPlanItem) {
+  if (item.smallFlower === 'daisy') return 'daisy';
+  if (item.smallFlower === 'ivory') return 'cosmos';
+}
+
+export function dailyCompanion(plan: FlowerPlan, theme: BouquetTheme, seed: string) {
+  const source = plan.items.find(item => item.typeId === 'chamomile' && item.role === 'filler');
+  const choices = companionChoices[theme.id]?.filter(id => !plan.items.some(item => (smallBloomType(item) ?? item.typeId) === id));
+  if (!source || !choices?.length) return;
+  const rng = createRng(`${seed}:companion:${theme.id}`);
+  const typeId = rng.pick(choices);
+  const [cn, en, scale] = companions[typeId];
+  const fraction = rng.range(0.24, 0.36);
+  const item: FlowerPlanItem = {
+    typeId, cn, en, scale, role: 'filler', placement: 'mixed',
+    share: source.share * fraction, note: '从小花中分出少量不同花型，保留原有总量。'
+  };
+  return { source, item, fraction };
+}

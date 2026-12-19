@@ -1,5 +1,13 @@
 {
   "updatedAt": "2026-12-20",
+  "dailyComposition": {
+    "status": "local-candidate",
+    "date": "2026-12-20",
+    "source": "bouquet-feedback-review-2026-12-20.md",
+    "scope": "保留赛博美感。普通高精度花束按日期接入新构图，历史回放、四个特别版和独立 SciFi 保留。未经过用户审美验收。",
+    "checks": ["同角色等量分配", "穗轴底端接茎", "单茎叶材归属", "八方和高角度投影", "同花型聚集与主花重叠"],
+    "links": ["./composition-study.html?daily=1", "./primitive-lab.html?spike=hyacinth", "./primitive-lab.html?spike=liatris", "./primitive-lab.html?spike=snapdragon"]
+  },
   "feedbackReplay": {
     "status": "experiment",
     "date": "2026-12-20",

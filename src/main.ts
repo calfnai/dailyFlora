@@ -6,6 +6,8 @@ import { bouquetDisplayName, createDailySpec, readParams } from './spec';
 import { resolveQuality } from './quality';
 import { flowerLabels } from './botanical/architecture';
 import { BouquetScene } from './bouquetScene';
+import { structureFor } from './dailyComposition';
+import { dailyCompanion } from './flowerPlans';
 import { createSpecialSpec, readSpecialId, specialPathname, specialReferences, withBasePath } from './special';
 import { themes } from './themes';
 import { loadDailyContent } from './dailyContent';
@@ -365,8 +367,8 @@ let spec = specialReference
   : createDailySpec(params.date, params.seed, selectedTheme);
 let followsToday = !specialReference && !searchParams.has('date') && !searchParams.has('seed');
 const requestedStructure = searchParams.get('structure');
-const structure = requestedStructure === 'botanical' || requestedStructure === 'relations' ? requestedStructure : 'classic';
-let scene = new BouquetScene(ui.canvas, spec, quality, structure);
+const currentStructure = () => structureFor(spec, quality, requestedStructure);
+const scene = new BouquetScene(ui.canvas, spec, quality, currentStructure());
 (window as Window & {
   __dailyFloraAudit?: () => ReturnType<BouquetScene['getDebugStats']>;
 }).__dailyFloraAudit = () => scene.getDebugStats();
@@ -483,10 +485,15 @@ function themeEnglishName() {
 }
 
 function flowerPlanText() {
-  if (structure === 'botanical' && !specialReference) {
+  if (currentStructure() === 'botanical') {
     return Object.values(flowerLabels).join(' / ');
   }
-  return spec.flowerPlan.items.map((item) => item.cn).join(' / ');
+  const names = spec.flowerPlan.items.map(item => item.cn);
+  if (currentStructure() === 'daily') {
+    const companion = dailyCompanion(spec.flowerPlan, spec.theme, spec.seed);
+    if (companion) names.push(companion.item.cn);
+  }
+  return names.join(' / ');
 }
 
 function safeJsonParse<T>(value: string | null, fallback: T): T {
@@ -1498,7 +1505,7 @@ function rebuild(date: string, seed: string) {
     distanceAmplitude = 0;
     targetYAmplitude = 0;
   }
-  scene.rebuild(spec, quality);
+  scene.rebuild(spec, quality, currentStructure());
   applyRotationSettings();
   setLabels();
   updateUrl(date, seed);
@@ -1543,7 +1550,7 @@ async function applyRemoteDailyContent(dateKey = params.date) {
   if (!searchParams.has('theme') && entry.themeId) selectedTheme = entry.themeId;
   quality = resolveQuality(selectedDensity, selectedRender);
   spec = createDailySpec(entry.date, entry.seed, selectedTheme);
-  scene.rebuild(spec, quality);
+  scene.rebuild(spec, quality, currentStructure());
   applyRotationSettings();
   setLabels();
   syncControls();
@@ -1647,7 +1654,7 @@ function rebuildQuality(nextDensity = selectedDensity, nextRender = selectedRend
   const changed = next.densityName !== quality.densityName || next.renderName !== quality.renderName;
   quality = next;
   if (changed) {
-    scene.rebuild(spec, quality);
+    scene.rebuild(spec, quality, currentStructure());
     applyRotationSettings();
     scene.setZoomOffset(manualZoom);
   }
@@ -2209,7 +2216,7 @@ window.addEventListener('resize', () => {
   quality = nextQuality;
   scene.resize();
   if (qualityChanged) {
-    scene.rebuild(spec, quality);
+    scene.rebuild(spec, quality, currentStructure());
     applyRotationSettings();
     setLabels();
   }
