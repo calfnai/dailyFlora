@@ -135,6 +135,7 @@ export default defineConfig({
         howToUse: resolve(__dirname, 'how-to-use/index.html'),
         aestheticReviewDashboard: resolve(__dirname, 'docs/aesthetic-review-dashboard.html'),
         dailyfloraFlowerPlanSamples: resolve(__dirname, 'docs/dailyflora-flower-plan-samples.html'),
+        compositionStudy: resolve(__dirname, 'docs/composition-study.html'),
         botanicalLab: resolve(__dirname, 'docs/botanical-lab.html'),
         primitiveLab: resolve(__dirname, 'docs/primitive-lab.html'),
         realisticFlowerLab: resolve(__dirname, 'docs/realistic-flower-lab.html'),

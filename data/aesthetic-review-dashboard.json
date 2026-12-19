@@ -1,7 +1,14 @@
 {
   "updatedAt": "2026-12-20",
+  "compositionStudy": {
+    "date": "2026-12-20",
+    "ownerFeedback": "保留 DailyFlora 现有的赛博美感。发送照片学习和口述花束关系都难以解决问题。",
+    "status": "experiment",
+    "scope": "沿用同一束原版花，逐项对照。保留原样和跳过是不同的选择。试验未改动已验收记录。",
+    "links": ["./composition-study.html"]
+  },
   "botanicalStudy": {
-    "status": "review-needed",
+    "status": "study-only",
     "date": "2026-12-20",
     "scope": "独立结构样稿，保留正式花束与定稿记录。先看三种轮廓的正侧背面，再检查花托、叶片归属与遮挡。",
     "links": [
