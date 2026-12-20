@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import dashboardData from '../data/aesthetic-review-dashboard.json';
-import { floraPrimitiveFactories, type FloraPrimitiveName } from './floraPrimitives';
+import { floraPrimitiveFactories, spikeForms, type FloraPrimitiveName } from './floraPrimitives';
 import {
   createRealisticFlower,
   realisticFlowerDefinitions,
@@ -192,6 +192,8 @@ const displayShapes: DisplayShape[] = [
   }))
 ];
 
+const spikeForm = spikeForms.find(form => form === new URLSearchParams(location.search).get('spike'));
+
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
@@ -225,6 +227,9 @@ function anchorId(prefix: string, value: string) {
 
 function renderLabels() {
   labelLayer.innerHTML = displayShapes.map((item) => {
+    if (spikeForm && item.primitive === 'SpikeFlower') {
+      item = { ...item, statusLabel: 'study', description: '日常花束穗形试样 · ' + spikeForm };
+    }
     return `
       <article id="${anchorId('shape', item.id)}" class="shape-cell${item.candidate ? ' is-candidate' : ''}${item.family === 'concrete' ? ' is-concrete' : ''}" data-shape="${escapeHtml(item.id)}">
         <div class="shape-copy">
@@ -324,6 +329,7 @@ function initScenes() {
       if (!factory) return;
       model = factory({
         seed: `primitive-gallery:${item.primitive}`,
+        spikeForm: item.primitive === 'SpikeFlower' ? spikeForm : undefined,
         position: new THREE.Vector3(-0.72, 0, 0),
         scale: primitiveModelScale(item.primitive),
         colorPalette: palettes[item.primitive] || ['#ffffff', '#f7d78a', '#80ad65', '#cc8b4f'],

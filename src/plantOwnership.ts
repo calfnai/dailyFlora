@@ -22,6 +22,7 @@ export interface PlantStemInstance extends StemFoliageProfile {
   plantMemberId: string;
   source: 'realistic-flower' | 'temporary-legacy';
   curvePoints: readonly THREE.Vector3[];
+  hasConnector?: boolean;
 }
 
 export interface LeafInstanceRecord {

@@ -55,6 +55,7 @@ export interface RealisticFlowerDefinition {
 }
 
 type BuildOptions = {
+  headOnly?: boolean;
   seed: string;
   palette: string[];
 };
@@ -189,6 +190,7 @@ function addPrintCore(group: THREE.Group, palette: string[], radius = 0.18, stem
   );
   receptacle.position.z = -0.05;
   receptacle.scale.set(1, 0.88, 0.7);
+  if (!stemLength) { group.add(receptacle); return; }
   const stem = cylinderBetween(
     new THREE.Vector3(0, 0, -0.08),
     new THREE.Vector3(0, 0, -stemLength),
@@ -215,7 +217,7 @@ type FaceConfig = {
 function createFaceFlower(options: BuildOptions, config: FaceConfig) {
   const rng = createRng(`${options.seed}:face`);
   const group = new THREE.Group();
-  addPrintCore(group, options.palette, 0.2, 0.74);
+  addPrintCore(group, options.palette, 0.2, options.headOnly ? 0 : 0.74);
   let total = 0;
   for (let layer = 0; layer < config.layers; layer += 1) total += Math.max(6, config.petals - layer * 4);
   const petals = new THREE.InstancedMesh(
@@ -283,7 +285,7 @@ type LayeredConfig = {
 function createLayeredFlower(options: BuildOptions, config: LayeredConfig) {
   const rng = createRng(`${options.seed}:layered`);
   const group = new THREE.Group();
-  addPrintCore(group, options.palette, 0.22, 0.76);
+  addPrintCore(group, options.palette, 0.22, options.headOnly ? 0 : 0.76);
   config.rings.forEach((ring, ringIndex) => {
     const petals = new THREE.InstancedMesh(
       petalGeometry(ring.length, ring.width, ring.cup, -ring.lift, config.pointed, config.ruffle),
@@ -317,7 +319,7 @@ function createLayeredFlower(options: BuildOptions, config: LayeredConfig) {
 function createTulip(options: BuildOptions) {
   const rng = createRng(`${options.seed}:tulip`);
   const group = new THREE.Group();
-  addPrintCore(group, options.palette, 0.19, 1.05);
+  addPrintCore(group, options.palette, 0.19, options.headOnly ? 0 : 1.05);
   const petals = new THREE.InstancedMesh(
     petalGeometry(0.92, 0.3, 0.24, -0.08, 0.18, 0.01),
     flowerMaterial(colorAt(options.palette, 0), 0.82),
@@ -351,6 +353,7 @@ function createNarcissus(options: BuildOptions) {
     curvature: 0.55,
     role: 'hero'
   });
+  if (options.headOnly) return group;
   const green = colorAt(options.palette, options.palette.length - 1, '#6e995b');
   group.add(cylinderBetween(new THREE.Vector3(0, 0, -0.25), new THREE.Vector3(0, 0, -0.95), 0.065, green));
   return group;
@@ -358,7 +361,7 @@ function createNarcissus(options: BuildOptions) {
 
 function createPhalaenopsis(options: BuildOptions) {
   const group = new THREE.Group();
-  addPrintCore(group, options.palette, 0.17, 0.72);
+  addPrintCore(group, options.palette, 0.17, options.headOnly ? 0 : 0.72);
   const largePetals = new THREE.InstancedMesh(
     petalGeometry(0.76, 0.38, 0.13, 0.01, 0.12, 0.012),
     flowerMaterial(colorAt(options.palette, 0), 0.78),
@@ -399,6 +402,7 @@ function createCalla(options: BuildOptions) {
     curvature: 0.82,
     role: 'hero'
   });
+  if (options.headOnly) return group;
   const green = colorAt(options.palette, options.palette.length - 1, '#6d9458');
   group.add(cylinderBetween(new THREE.Vector3(0, -0.28, -0.02), new THREE.Vector3(0, -1.05, -0.05), 0.072, green));
   return group;
@@ -827,8 +831,8 @@ export const realisticFlowerDefinitions: RealisticFlowerDefinition[] = [
   { id: 'rice-flower', cn: '米花', en: 'Rice Flower', category: 'cluster', description: '米粒大小的椭圆花苞密集组成多个枝端伞房状小簇。', palette: ['#fff0dd', '#f2d8bd', '#dfbc83', '#617e54'], printStructure: '密集小花头由短梗汇入多个枝端簇，再连接单一主茎。' }
 ];
 
-export function createRealisticFlower(definition: RealisticFlowerDefinition, seed: string) {
-  const options: BuildOptions = { seed, palette: definition.palette };
+export function createRealisticFlower(definition: RealisticFlowerDefinition, seed: string, headOnly = false) {
+  const options: BuildOptions = { seed, palette: definition.palette, headOnly };
   switch (definition.id) {
     case 'daisy':
       return createFaceFlower(options, { petals: 20, layers: 1, length: 0.78, width: 0.13, disk: 0.27, cup: 0.06, droop: 0.05, pointed: 0.58 });
