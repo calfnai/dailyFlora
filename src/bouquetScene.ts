@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { DailyBouquetSpec, FlowerPlanItem, FlowerTypeId, QualityProfile } from './types';
 import { createRng, hashString } from './random';
+import { smallBloomType } from './flowerPlans';
 import { withBasePath } from './special';
-import { floraPrimitiveFactories, type FloraPrimitiveName, type FloraPrimitiveRole } from './floraPrimitives';
+import { floraPrimitiveFactories, spikeForms, type FloraPrimitiveName, type FloraPrimitiveRole } from './floraPrimitives';
 import {
   foliageProfileForPlantMember,
   temporaryLegacyFoliageProfile,
@@ -12,6 +13,10 @@ import {
   type LeafOwnershipAudit,
   type PlantStemInstance
 } from './plantOwnership';
+import { bloomScale, composeBouquet, flowerBatches, foliageSupports, silhouette, type CompositionSlot, type CompositionAudit } from './dailyComposition';
+import { orientSingleBloom, orientSpray, spaceFillers, type BloomPlacement } from './bouquetRelations';
+import { buildBotanicalBouquet } from './botanical/bouquet';
+import type { Habit } from './botanical/architecture';
 import { buildConfirmedFoliage } from './realisticLeafForms';
 import {
   createRealisticFlower,
@@ -62,7 +67,10 @@ const acceptedRealisticDefinitions = new Map<RealisticFlowerId, RealisticFlowerD
     .map((definition) => [definition.id, definition])
 );
 
+type LayoutReview = { before: CompositionAudit; after: CompositionAudit; moved: number };
+
 type FlowerBuildResult = {
+  review?: LayoutReview;
   object: THREE.Object3D;
   flowerRecords: FlowerAuditRecord[];
   stems: PlantStemInstance[];
@@ -799,10 +807,11 @@ function readTemporaryLegacyFoliage(
 function buildSpikeStemConnector(
   spec: DailyBouquetSpec,
   spike: THREE.Group,
-  rng: ReturnType<typeof createRng>
+  rng: ReturnType<typeof createRng>,
+  attached: boolean
 ) {
   spike.updateMatrix();
-  const spikeBase = new THREE.Vector3(0, -0.98, 0).applyMatrix4(spike.matrix);
+  const spikeBase = new THREE.Vector3().fromArray(attached ? spike.userData.spikeBase : [0, -0.98, 0]).applyMatrix4(spike.matrix);
   const tie = bouquetTiePoint.clone().add(new THREE.Vector3(rng.range(-0.06, 0.06), 0, rng.range(-0.06, 0.06)));
   const lower = tie.clone().lerp(spikeBase, 0.38);
   lower.x *= 0.56;
@@ -821,7 +830,7 @@ function buildSpikeStemConnector(
   });
   const stem = new THREE.Mesh(geometry, material);
   stem.name = 'SpikeFlower:connected-stem';
-  return stem;
+  return { stem, points: curve.points };
 }
 
 function primitivePalette(
@@ -958,29 +967,37 @@ function orientRealisticFlowerGroup(
   group.rotateX(rng.range(-0.16, 0.16));
 }
 
-function buildPrimitiveFlowers(spec: DailyBouquetSpec, quality: QualityProfile) {
+export function buildPrimitiveFlowers(spec: DailyBouquetSpec, quality: QualityProfile, structure: StructureMode = 'classic') {
+  const daily = structure === 'daily' && !spec.special;
+  const related = daily || (structure === 'relations' && !spec.special);
+  const shape = daily ? silhouette(spec.seed, spec.flowerPlan.id) : undefined;
   const plannedCount = Math.floor(quality.flowerCount * spec.flowerDensity);
   const specialPrimitiveRatio = spec.flowerPlan.id === 'her-real-bouquet-memory-v4' ? 0.5 : 0.34;
   const count = Math.max(64, Math.floor(plannedCount * (spec.special ? specialPrimitiveRatio : 0.34)));
   const group = new THREE.Group();
-  const batches = spec.flowerPlan.items;
-  const roleShares = spec.compositionTuning?.roleShare;
-  const weightedShares = batches.map((batch) => batch.share * (roleShares?.[batch.role] ?? 1));
-  const shareTotal = weightedShares.reduce((sum, share) => sum + share, 0) || 1;
+  const batches = flowerBatches(spec, count, daily);
+  const layout: CompositionSlot[] = [];
   const flowerRecords: FlowerAuditRecord[] = [];
   const stems: PlantStemInstance[] = [];
   const leaves: LeafInstanceRecord[] = [];
-  let used = 0;
+  const placements: BloomPlacement[] = [];
 
-  batches.forEach((batch, index) => {
-    const adjustedShare = weightedShares[index] / shareTotal;
-    const batchCount = index === batches.length - 1 ? count - used : Math.max(1, Math.floor(count * adjustedShare));
-    used += batchCount;
-    const realisticDefinition = realisticDefinitionForPlanItem(batch);
+  batches.forEach(({ batch, batchCount }) => {
+    const small = related && batch.smallFlower;
+    const accent = small === 'lemon' || small === 'rainbow';
+    const single = related && smallBloomType(batch);
+    const realisticDefinition = accent ? null : single
+      ? acceptedRealisticDefinitions.get(single)!
+      : realisticDefinitionForPlanItem(batch);
     const primitive = realisticDefinition ? null : primitiveForPlanItem(batch, spec.flowerPlan.id);
     const factory = primitive ? floraPrimitiveFactories[primitive] : null;
-    const modelKey = realisticDefinition ? `realistic-${realisticDefinition.id}` : primitive;
-    const localRng = createRng(`${spec.seed}:primitive-flowers:${spec.flowerPlan.id}:${batch.typeId}:${modelKey}`);
+    const modelKey = realisticDefinition ? `realistic-${realisticDefinition.id}` : primitive!;
+    const spikeForm = daily && primitive === 'SpikeFlower'
+      ? spikeForms.find(id => id === batch.typeId) : undefined;
+    // Keep the original locations of the white filler. Separate the second
+    // batch, which otherwise repeats every centre and ID of the first.
+    const stream = small && !accent ? 'realistic-chamomile' : modelKey;
+    const localRng = createRng(`${spec.seed}:primitive-flowers:${spec.flowerPlan.id}:${batch.typeId}:${stream}`);
 
     for (let i = 0; i < batchCount; i += 1) {
       const { p, theta } = placementPoint(spec, localRng, batch.placement);
@@ -988,6 +1005,7 @@ function buildPrimitiveFlowers(spec: DailyBouquetSpec, quality: QualityProfile) 
         settleSpikeAnchor(p, batch.placement, localRng);
         p.y += spec.compositionTuning?.spikeAnchorLift ?? 0;
       }
+      shape?.(p, batch);
       const roleScale =
         batch.role === 'main' ? 0.26 :
         batch.role === 'line' ? 0.25 :
@@ -1001,10 +1019,11 @@ function buildPrimitiveFlowers(spec: DailyBouquetSpec, quality: QualityProfile) 
       const spikeScale = primitive === 'SpikeFlower' ? spec.compositionTuning?.spikeScale ?? 1 : 1;
       const modelScale = roleScale * batch.scale * localRng.range(0.72, primitive === 'SpikeFlower' ? 1.02 : 1.22) * specialScale * tuningScale;
       const primitiveGroup = realisticDefinition
-        ? createRealisticFlower(realisticDefinition, `${spec.seed}:bouquet-realistic:${realisticDefinition.id}:${i}`)
+        ? createRealisticFlower(realisticDefinition, `${spec.seed}:bouquet-realistic:${realisticDefinition.id}:${i}`, related)
         : factory!({
           seed: `${spec.seed}:bouquet-primitive:${primitive}:${batch.typeId}:${i}`,
           position: p,
+          spikeForm,
           scale: modelScale * compositionScaleForPrimitive(primitive!),
           colorPalette: primitivePalette(spec, primitive!, localRng, batch),
           openness: ['OrchidButterflyFlower', 'TrumpetThroatFlower', 'DaturaTrumpetFlower', 'CallaCurledBract'].includes(primitive!) ? 0.94 : localRng.range(0.62, 0.86),
@@ -1014,11 +1033,16 @@ function buildPrimitiveFlowers(spec: DailyBouquetSpec, quality: QualityProfile) 
         });
       if (realisticDefinition) {
         primitiveGroup.position.copy(p);
-        primitiveGroup.scale.setScalar(modelScale * 1.15);
-        orientRealisticFlowerGroup(primitiveGroup, p, localRng);
+        primitiveGroup.scale.setScalar(modelScale * (small ? 0.94 : 1.15));
+        if (related) orientSingleBloom(primitiveGroup, realisticDefinition, p, localRng, `${spec.seed}:${modelKey}:${i}`);
+        else orientRealisticFlowerGroup(primitiveGroup, p, localRng);
       } else {
         orientPrimitiveGroup(primitiveGroup, primitive!, p, theta, localRng, batch.placement);
       }
+      if (daily) {
+        primitiveGroup.scale.multiplyScalar(bloomScale(batch, batchCount, modelKey, `${spec.seed}:rhythm:${modelKey}:${i}`));
+      }
+      if (related && primitive === 'FoliageGrassBranch') orientSpray(primitiveGroup, bouquetTiePoint);
       primitiveGroup.name = `${modelKey}:${batch.cn}`;
       primitiveGroup.updateMatrix();
       const flowerId = `${spec.flowerPlan.id}:${batch.typeId}:${modelKey}:${i}`;
@@ -1028,20 +1052,64 @@ function buildPrimitiveFlowers(spec: DailyBouquetSpec, quality: QualityProfile) 
         matrix: primitiveGroup.matrix.toArray(),
         colors: objectColorSignature(primitiveGroup)
       });
-      stems.push(createFlowerStem(spec, `stem:${flowerId}`, realisticDefinition?.id ?? batch.typeId, p));
+      if (daily && primitive !== 'FoliageGrassBranch') {
+        const factor = spikeForm ? 0.29 : batch.role === 'fruit' || batch.role === 'cluster' ? 0.5 : 0.89;
+        layout.push({ group: primitiveGroup, index: flowerRecords.length - 1, role: spikeForm ? 'line' : batch.role,
+          radius: primitiveGroup.scale.x * factor, form: spikeForm ?? modelKey });
+      } else if (related && primitive !== 'FoliageGrassBranch' && primitive !== 'SpikeFlower') {
+        placements.push({
+          group: primitiveGroup, index: flowerRecords.length - 1,
+          filler: batch.role === 'filler' && (batch.typeId === 'chamomile' || batch.typeId === 'cosmos'),
+          radius: primitiveGroup.scale.x * (batch.role === 'cluster' || batch.role === 'fruit' ? 0.55 : 0.88)
+        });
+      }
+      const stemId = `stem:${flowerId}`;
+      if (related && primitive === 'FoliageGrassBranch') {
+        const spray = readTemporaryLegacyFoliage(spec, primitiveGroup, stemId);
+        stems.push(spray.stem);
+        leaves.push(...spray.leaves);
+      } else {
+        stems.push(createFlowerStem(spec, stemId, realisticDefinition?.id ?? batch.typeId, p));
+      }
       group.add(primitiveGroup);
-      if (primitive === 'SpikeFlower') group.add(buildSpikeStemConnector(spec, primitiveGroup, localRng));
+      if (primitive === 'SpikeFlower') {
+        const connector = buildSpikeStemConnector(spec, primitiveGroup, localRng, related);
+        if (daily) {
+          // Share the actual curved stem with the basal leaf nodes. Do not
+          // draw a second line from the tie through the middle of this spike.
+          const stem = stems[stems.length - 1];
+          stem.curvePoints = connector.points;
+          stem.hasConnector = true;
+        }
+        group.add(connector.stem);
+      }
     }
   });
 
+  let review: LayoutReview | undefined;
+  if (related) {
+    const composition = daily ? composeBouquet(layout, spec.seed) : undefined;
+    if (composition) {
+      review = { before: composition.before, after: composition.after, moved: composition.moved.length };
+    }
+    for (const item of composition?.moved ?? spaceFillers(placements, spec.seed)) {
+      const stem = stems[item.index];
+      stems[item.index] = createFlowerStem(spec, stem.stemId, stem.plantMemberId, item.group.position);
+      flowerRecords[item.index].matrix = item.group.matrix.toArray();
+    }
+  }
+
+  const support = daily ? foliageSupports(layout, bouquetTiePoint) : undefined;
   const foliageFactory = floraPrimitiveFactories.FoliageGrassBranch;
   const foliageRng = createRng(`${spec.seed}:primitive-foliage-accents`);
   const foliageAccentRatio = spec.dateLabel === '2026-07-16' ? 0.024 : 0.08;
   const foliageCount = Math.max(spec.dateLabel === '2026-07-16' ? 3 : 6, Math.floor(count * foliageAccentRatio * spec.theme.wildness));
   for (let i = 0; i < foliageCount; i += 1) {
     const { p, theta } = placementPoint(spec, foliageRng, i % 4 === 0 ? 'spray' : i % 2 === 0 ? 'outer' : 'mixed');
+    shape?.(p, { role: 'line' });
     p.y -= foliageRng.range(0.18, 0.42);
     p.multiplyScalar(foliageRng.range(0.9, 1.02));
+    if (i % 4 !== 0) support?.(p);
     const stemId = `legacy:${spec.seed}:foliage-grass-branch:${i}`;
     const foliage = foliageFactory({
       seed: `${spec.seed}:bouquet-foliage:${i}`,
@@ -1059,6 +1127,7 @@ function buildPrimitiveFlowers(spec: DailyBouquetSpec, quality: QualityProfile) 
       }
     });
     orientPrimitiveGroup(foliage, 'FoliageGrassBranch', p, theta, foliageRng);
+    if (related) orientSpray(foliage, bouquetTiePoint);
     const legacy = readTemporaryLegacyFoliage(spec, foliage, stemId);
     stems.push(legacy.stem);
     leaves.push(...legacy.leaves);
@@ -1075,7 +1144,7 @@ function buildPrimitiveFlowers(spec: DailyBouquetSpec, quality: QualityProfile) 
   leaves.push(...confirmedFoliage.leaves);
   group.add(confirmedFoliage.object);
 
-  return { object: group, flowerRecords, stems, leaves } satisfies FlowerBuildResult;
+  return { object: group, flowerRecords, stems, leaves, review } satisfies FlowerBuildResult;
 }
 
 function placementPoint(
@@ -1129,7 +1198,7 @@ function placementPoint(
   return { p, theta };
 }
 
-function buildFlowers(spec: DailyBouquetSpec, quality: QualityProfile) {
+function buildFlowers(spec: DailyBouquetSpec, quality: QualityProfile, structure: StructureMode) {
   const rng = createRng(`${spec.seed}:flowers`);
   const count = Math.floor(quality.flowerCount * spec.flowerDensity);
   const material = new THREE.MeshStandardMaterial({
@@ -1204,7 +1273,7 @@ function buildFlowers(spec: DailyBouquetSpec, quality: QualityProfile) {
     return { object: mesh, flowerRecords, stems, leaves } satisfies FlowerBuildResult;
   }
 
-  return buildPrimitiveFlowers(spec, quality);
+  return buildPrimitiveFlowers(spec, quality, structure);
 }
 
 type LeafShapeProfile = {
@@ -1984,11 +2053,11 @@ export function createLeafPoseDebugScene(
   };
 }
 
-function buildStemBundle(spec: DailyBouquetSpec, stems: readonly PlantStemInstance[]) {
+function buildStemBundle(spec: DailyBouquetSpec, stems: readonly PlantStemInstance[], attachSprays: boolean) {
   const positions: number[] = [];
   const colors: number[] = [];
   const stem = new THREE.Color(spec.theme.stem);
-  const flowerStems = stems.filter((plantStem) => plantStem.source === 'realistic-flower');
+  const flowerStems = stems.filter((plantStem) => plantStem.source === 'realistic-flower' && !plantStem.hasConnector);
   const visibleStemCount = Math.min(
     flowerStems.length,
     Math.floor(18 * (spec.special?.shape.stemVisibility ?? 1))
@@ -1997,6 +2066,14 @@ function buildStemBundle(spec: DailyBouquetSpec, stems: readonly PlantStemInstan
     if (visibleStemCount <= 1) return flowerStems[0];
     return flowerStems[Math.round(index * (flowerStems.length - 1) / (visibleStemCount - 1))];
   });
+  if (attachSprays) {
+    for (const spray of stems) {
+      if (spray.source !== 'temporary-legacy') continue;
+      const root = spray.curvePoints[0];
+      positions.push(...bouquetTiePoint.toArray(), ...root.toArray());
+      colors.push(...stem.toArray(), ...stem.toArray());
+    }
+  }
   visibleStems.forEach((plantStem) => {
     const tint = (hashString(`${spec.seed}:stem-color:${plantStem.stemId}`) % 2400) / 10000;
     const color = stem.clone().lerp(new THREE.Color('#d5d09b'), tint);
@@ -2263,7 +2340,11 @@ function buildSpecialCosmicLayer(spec: DailyBouquetSpec, quality: QualityProfile
   return group;
 }
 
+export type StructureMode = 'classic' | 'daily' | 'relations' | 'botanical' | Habit;
+
 export class BouquetScene {
+  private structure: StructureMode;
+  private review?: LayoutReview;
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
@@ -2328,7 +2409,8 @@ export class BouquetScene {
     flowerRecords: []
   };
 
-  constructor(canvas: HTMLCanvasElement, spec: DailyBouquetSpec, quality: QualityProfile) {
+  constructor(canvas: HTMLCanvasElement, spec: DailyBouquetSpec, quality: QualityProfile, structure: StructureMode = 'classic') {
+    this.structure = structure;
     this.canvas = canvas;
     this.spec = spec;
     this.quality = quality;
@@ -2356,7 +2438,8 @@ export class BouquetScene {
     this.resize();
   }
 
-  rebuild(spec: DailyBouquetSpec, quality: QualityProfile) {
+  rebuild(spec: DailyBouquetSpec, quality: QualityProfile, structure = this.structure) {
+    this.structure = structure;
     this.spec = spec;
     this.quality = quality;
     this.frameInterval = 1 / quality.targetFps;
@@ -2380,9 +2463,15 @@ export class BouquetScene {
     if (spec.special) {
       this.cosmicLayer.add(buildSpecialCosmicLayer(spec, quality));
     }
-    const flowers = buildFlowers(spec, quality);
+    const botanical = !spec.special && structure !== 'classic' && structure !== 'relations' && structure !== 'daily';
+    if (botanical) this.scene.fog = new THREE.Fog(spec.theme.background, 6.25, 13.2);
+    const flowers: FlowerBuildResult = botanical
+      ? buildBotanicalBouquet(spec, quality, structure === 'botanical' ? undefined : structure)
+      : buildFlowers(spec, quality, structure);
+    this.review = flowers.review;
     this.flowerRecords = flowers.flowerRecords;
-    const beforeLooseLeafCount = Math.floor(quality.leafCount * spec.leafDensity * (spec.special ? 0.68 : 1));
+    this.fitBouquetWidth();
+    const beforeLooseLeafCount = botanical ? 0 : Math.floor(quality.leafCount * spec.leafDensity * (spec.special ? 0.68 : 1));
     const validation = validateLeafOwnership(flowers.stems, flowers.leaves);
     const temporaryLegacyStemCount = flowers.stems.filter((stem) => stem.source === 'temporary-legacy').length;
     const realisticStemIds = new Set(
@@ -2401,9 +2490,13 @@ export class BouquetScene {
       flowerCount: flowers.flowerRecords.length,
       flowerRecords: flowers.flowerRecords
     };
+    if (botanical) {
+      this.bouquet.add(flowers.object);
+      return;
+    }
     this.bouquet.add(
       buildSpecialDustRings(spec, quality),
-      buildStemBundle(spec, flowers.stems),
+      buildStemBundle(spec, flowers.stems, (structure === 'daily' || structure === 'relations') && !spec.special),
       buildSpecialWrapping(spec),
       buildBranches(spec, quality),
       buildOuterLines(spec, quality),
@@ -2413,11 +2506,11 @@ export class BouquetScene {
     );
   }
 
-  setStaticCameraView(view: 'front' | 'side' | 'top') {
+  setStaticCameraView(view: 'front' | 'side' | 'top' | 'back') {
     this.clearRouteResumeTimer();
     this.routePausedByDrag = true;
     this.routeTime = 0;
-    this.cameraYaw = view === 'side' ? Math.PI / 2 : 0;
+    this.cameraYaw = view === 'side' ? Math.PI / 2 : view === 'back' ? Math.PI : 0;
     this.targetCameraYaw = this.cameraYaw;
     this.cameraPitch = view === 'top' ? 1.32 : view === 'side' ? 0.38 : 0.34;
     this.targetCameraPitch = this.cameraPitch;
@@ -2494,6 +2587,23 @@ export class BouquetScene {
     }
   }
 
+  private fitBouquetWidth() {
+    // Fit the rotating envelope once per rebuild or resize. A close-up or
+    // gesture may still travel inside it. Never carry zoom into the archive.
+    let zoom = 1;
+    if (this.review && this.camera.aspect < 1.1) {
+      let radius = 0;
+      for (const { matrix: m } of this.flowerRecords) {
+        const head = Math.hypot(m[0], m[1], m[2]);
+        radius = Math.max(radius, Math.hypot(m[12], m[14]) + head);
+      }
+      const halfWidth = this.baseCameraDistance * Math.tan(this.camera.fov * Math.PI / 360) * this.camera.aspect;
+      zoom = Math.min(1, halfWidth / (1.12 * radius));
+    }
+    this.camera.zoom = zoom;
+    this.camera.updateProjectionMatrix();
+  }
+
   resize() {
     const width = Math.max(1, this.canvas.clientWidth || window.innerWidth);
     const height = Math.max(1, this.canvas.clientHeight || window.innerHeight);
@@ -2509,7 +2619,7 @@ export class BouquetScene {
     this.targetCameraTargetY = this.baseCameraTargetY;
     this.cameraTargetY = this.baseCameraTargetY;
     this.updateCamera(emptyRouteOffsets);
-    this.camera.updateProjectionMatrix();
+    this.fitBouquetWidth();
     this.renderer.setSize(width, height, false);
   }
 
@@ -2563,6 +2673,8 @@ export class BouquetScene {
     }).memory;
 
     return {
+      structure: this.structure,
+      composition: this.review,
       fps: this.debugFps,
       targetFps: this.quality.targetFps,
       density: this.quality.densityName,
@@ -2789,6 +2901,10 @@ export class BouquetScene {
     return this.setZoomOffset(this.zoomOffset + delta);
   }
 
+  cameraDistanceForViewport() {
+    return this.baseCameraDistance + this.zoomOffset;
+  }
+
   getZoomOffset() {
     return this.zoomOffset;
   }
@@ -2796,6 +2912,7 @@ export class BouquetScene {
   private disposeObject(object: THREE.Object3D) {
     object.traverse((node) => {
       const mesh = node as THREE.Mesh;
+      if (mesh instanceof THREE.InstancedMesh) mesh.dispose();
       if (mesh.geometry) mesh.geometry.dispose();
       const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
       const disposeMaterial = (item: THREE.Material) => {

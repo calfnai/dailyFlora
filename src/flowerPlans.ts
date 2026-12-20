@@ -34,7 +34,7 @@ const plans: FlowerPlan[] = [
       { typeId: 'hyacinth', cn: '风信子穗形', en: 'hyacinth spike', role: 'line', share: 0.2, scale: 1.0, placement: 'high', note: '蓝紫主线条。' },
       { typeId: 'liatris', cn: '蛇鞭菊线形', en: 'liatris wand', role: 'line', share: 0.18, scale: 1.12, placement: 'spray', note: '细长外逸线。' },
       { typeId: 'orchid', cn: '蝴蝶兰形', en: 'orchid form', role: 'main', share: 0.16, scale: 0.98, placement: 'outer', note: '不对称花瓣让局部可看。' },
-      { typeId: 'chamomile', cn: '小雏菊形', en: 'small daisy form', role: 'filler', share: 0.18, scale: 0.78, placement: 'mixed', note: '浅色小点打散紫色。' },
+      { typeId: 'chamomile', smallFlower: 'daisy', cn: '小雏菊形', en: 'small daisy form', role: 'filler', share: 0.18, scale: 0.78, placement: 'mixed', note: '浅色小点打散紫色。' },
       { typeId: 'camelliaPeony', cn: '山茶牡丹形', en: 'camellia peony form', role: 'secondary', share: 0.14, scale: 0.92, placement: 'center', note: '少量柔软层叠花。' },
       { typeId: 'hydrangea', cn: '绣球雾团形', en: 'hydrangea mist cluster', role: 'cluster', share: 0.14, scale: 0.82, placement: 'low', note: '低层轻体积。' }
     ])
@@ -65,7 +65,7 @@ const plans: FlowerPlan[] = [
     items: normalizeShares([
       { typeId: 'bellFruit', cn: '风铃果/浆果形', en: 'berry bell fruit form', role: 'fruit', share: 0.28, scale: 0.88, placement: 'mixed', note: '核心是小果粒和童话感。' },
       { typeId: 'hydrangea', cn: '绣球小簇形', en: 'hydrangea mini cluster', role: 'cluster', share: 0.22, scale: 0.84, placement: 'low', note: '提供小簇团。' },
-      { typeId: 'chamomile', cn: '小雏菊形', en: 'small daisy form', role: 'filler', share: 0.18, scale: 0.76, placement: 'mixed', note: '细小亮点。' },
+      { typeId: 'chamomile', smallFlower: 'daisy', cn: '小雏菊形', en: 'small daisy form', role: 'filler', share: 0.18, scale: 0.76, placement: 'mixed', note: '细小亮点。' },
       { typeId: 'liatris', cn: '细线花材', en: 'fine wand flower', role: 'line', share: 0.12, scale: 0.96, placement: 'spray', note: '从边缘伸出去。' },
       { typeId: 'orchid', cn: '小蝴蝶兰形', en: 'small orchid form', role: 'secondary', share: 0.1, scale: 0.86, placement: 'outer', note: '偶发异形花瓣。' },
       { typeId: 'pompon', cn: '乒乓菊球形', en: 'pompon mum form', role: 'cluster', share: 0.1, scale: 0.82, placement: 'center', note: '少量圆形花头。' }
@@ -100,8 +100,8 @@ const plans: FlowerPlan[] = [
     silhouette: '中低层是白黄小花和蓝紫小簇，莓红果点穿插，少量杯形花停顿，嫩绿穗线从花丛中向外打开。',
     avoid: '避免变成山岗小花换皮，避免穗状花在顶部成片，避免全是高饱和花而没有绿色和空气缓冲。',
     items: normalizeShares([
-      { typeId: 'chamomile', cn: '奶白小面花', en: 'ivory small open faces', role: 'filler', share: 0.18, scale: 0.86, placement: 'mixed', note: '形成清晨感小花矩阵，不做大菊花脸。' },
-      { typeId: 'chamomile', cn: '柠檬黄小雏菊', en: 'lemon daisy sparks', role: 'filler', share: 0.12, scale: 0.72, placement: 'mixed', note: '少量明亮黄色跳点，不能铺成黄墙。' },
+      { typeId: 'chamomile', smallFlower: 'ivory', cn: '奶白小面花', en: 'ivory small open faces', role: 'filler', share: 0.18, scale: 0.86, placement: 'mixed', note: '形成清晨感小花矩阵，不做大菊花脸。' },
+      { typeId: 'chamomile', smallFlower: 'lemon', cn: '柠檬黄小雏菊', en: 'lemon daisy sparks', role: 'filler', share: 0.12, scale: 0.72, placement: 'mixed', note: '少量明亮黄色跳点，不能铺成黄墙。' },
       { typeId: 'hydrangea', cn: '蓝紫雾状小簇', en: 'blue lilac mist clusters', role: 'cluster', share: 0.16, scale: 0.78, placement: 'mixed', note: '像湿润空气里的冷色小簇，支撑前后层次。' },
       { typeId: 'bellFruit', cn: '莓红露珠果材', en: 'dewberry fruit dots', role: 'fruit', share: 0.16, scale: 0.82, placement: 'mixed', note: '果点必须有枝条归属，做晨露和莓园记忆点。' },
       { typeId: 'orchid', cn: '象牙杯形花', en: 'ivory cup blooms', role: 'main', share: 0.12, scale: 0.94, placement: 'outer', note: '少量杯形停顿，让画面有可看的局部而不是全碎花。' },
@@ -118,8 +118,8 @@ const plans: FlowerPlan[] = [
     silhouette: '自然风多色小花束，彩虹颜色分配到小面花、果点、星形线花和低位小簇；绿色枝线和浅色花负责透气。',
     avoid: '避免借用其他主题地址，避免平均彩虹铺色，避免彩色点云，避免果点无枝条归属。',
     items: normalizeShares([
-      { typeId: 'chamomile', cn: '奶白小面花', en: 'ivory open-face blooms', role: 'filler', share: 0.16, scale: 0.82, placement: 'mixed', note: '浅色缓冲，把彩虹色之间留出空气。' },
-      { typeId: 'chamomile', cn: '彩虹小面花', en: 'rainbow open-face sparks', role: 'filler', share: 0.14, scale: 0.76, placement: 'mixed', note: '用小花矩阵承载多色，不做大块平均彩虹。' },
+      { typeId: 'chamomile', smallFlower: 'ivory', cn: '奶白小面花', en: 'ivory open-face blooms', role: 'filler', share: 0.16, scale: 0.82, placement: 'mixed', note: '浅色缓冲，把彩虹色之间留出空气。' },
+      { typeId: 'chamomile', smallFlower: 'rainbow', cn: '彩虹小面花', en: 'rainbow open-face sparks', role: 'filler', share: 0.14, scale: 0.76, placement: 'mixed', note: '用小花矩阵承载多色，不做大块平均彩虹。' },
       { typeId: 'bellFruit', cn: '荔枝珍珠果点', en: 'lychee pearl fruit dots', role: 'fruit', share: 0.18, scale: 0.82, placement: 'mixed', note: '果点必须长在枝条上，形成果园记忆点。' },
       { typeId: 'hydrangea', cn: '浅色空气小簇', en: 'pale airy mini clusters', role: 'cluster', share: 0.15, scale: 0.78, placement: 'low', note: '低位托住体积，避免彩色点散成噪声。' },
       { typeId: 'orchid', cn: '彩虹星形线花', en: 'rainbow star line petals', role: 'line', share: 0.08, scale: 0.98, placement: 'spray', note: '少量外伸星形花，做彩虹亮点而不抢主花。' },
@@ -262,3 +262,49 @@ export function getFlowerPlanById(id: string) {
 }
 
 export const flowerPlanCatalog = plans;
+
+// Draw only from accepted small single blooms. The digital main blooms,
+// line flowers, pale/coloured contrast, fruit and low clusters stay in place.
+const companions = {
+  cosmos: ['波斯菊', 'cosmos', 0.76],
+  anemone: ['银莲花', 'anemone', 0.73],
+  ranunculus: ['花毛茛', 'ranunculus', 0.79],
+  dahlia: ['小大丽花', 'mini dahlia', 0.72],
+  narcissus: ['洋水仙', 'narcissus', 0.78],
+  tulip: ['郁金香', 'tulip', 0.77],
+  phalaenopsis: ['小蝴蝶兰', 'phalaenopsis', 0.72]
+} as const;
+const companionChoices: Record<string, readonly (keyof typeof companions)[]> = {
+  'tropical-forest': ['tulip', 'phalaenopsis', 'ranunculus'],
+  'moon-white': ['narcissus', 'cosmos', 'phalaenopsis'],
+  'fairy-violet': ['anemone', 'phalaenopsis', 'cosmos'],
+  'sea-salt-lemon': ['narcissus', 'tulip', 'cosmos'],
+  'hillside-wild': ['cosmos', 'anemone', 'dahlia'],
+  'summer-pinwheel': ['ranunculus', 'dahlia', 'cosmos'],
+  'dopamine-field': ['anemone', 'ranunculus', 'tulip'],
+  'starry-night': ['anemone', 'cosmos', 'phalaenopsis'],
+  'dewberry-morning': ['narcissus', 'phalaenopsis', 'anemone'],
+  'lychee-garden-rainbow': ['dahlia', 'ranunculus', 'tulip']
+};
+
+// Some legacy slots have a generic typeId shared across several renderers.
+// Resolve the actual single bloom here for both selection and rendering.
+export function smallBloomType(item: FlowerPlanItem) {
+  if (item.smallFlower === 'daisy') return 'daisy';
+  if (item.smallFlower === 'ivory') return 'cosmos';
+}
+
+export function dailyCompanion(plan: FlowerPlan, theme: BouquetTheme, seed: string) {
+  const source = plan.items.find(item => item.typeId === 'chamomile' && item.role === 'filler');
+  const choices = companionChoices[theme.id]?.filter(id => !plan.items.some(item => (smallBloomType(item) ?? item.typeId) === id));
+  if (!source || !choices?.length) return;
+  const rng = createRng(`${seed}:companion:${theme.id}`);
+  const typeId = rng.pick(choices);
+  const [cn, en, scale] = companions[typeId];
+  const fraction = rng.range(0.24, 0.36);
+  const item: FlowerPlanItem = {
+    typeId, cn, en, scale, role: 'filler', placement: 'mixed',
+    share: source.share * fraction, note: '从小花中分出少量不同花型，保留原有总量。'
+  };
+  return { source, item, fraction };
+}

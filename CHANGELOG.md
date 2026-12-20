@@ -1,5 +1,15 @@
 # DailyFlora Changelog
 
+## DailyFlora 日常花束 / Daily composition - 2026-12-20
+
+- 按用户确认的方案，将花材分配、三种穗形、花茎与叶片连接和多角度构图检查接入 12 月 20 日起的普通高精度花束。加入十二组同日对照和窄屏取景。历史日期、特别版和中低画质沿用原路径。 / Adopted the approved high-detail generator for ordinary dates from December 20, 2026. It now varies companion flowers and spike silhouettes, shares curved stem paths with leaf nodes, checks nine views and fits narrow screens. Added twelve comparisons while preserving the archive, special editions and lighter renderers.
+
+### 同日早期试验 / Earlier studies
+
+- 按历史反馈增加高精度同日回看，分开重复花位，修正花面方向、穗花接点和叶枝走向。仅在试验路径启用。 / Added an opt-in replay of the original high-detail bouquets with distinct filler slots, local flower axes and aligned spike and foliage anchors.
+- 保留原版的赛博美感。新增「同一束花」对照页，固定花型、颜色、数量和镜头，分别试花距、主花大小与枝线疏密。选择只在浏览器保存。 / Added a local comparison study using the existing digital bouquets. Compare spacing, focal bloom size and branch density independently, then preview the combined choices without changing daily generation.
+- 新增独立的花束结构研究页，试做花瓣曲面、从扎口连续生长的枝条、节点叶片和三组空间构图。正式首页仍沿用原生成方式。 / Added an opt-in 3D study of petal surfaces, connected branching, leaf nodes and three bouquet silhouettes. The default homepage keeps the existing generator.
+
 > 自 `0.14.10` 起，新增版本记录使用中英文双语。 / Starting with `0.14.10`, all new release notes are written in both Chinese and English.
 
 ## Unreleased - 2026-08-16
