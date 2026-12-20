@@ -1,5 +1,9 @@
 # DailyFlora Changelog
 
+## 手机观看设置 / Touch controls - 2026-12-21
+
+- 普通花束页面的 VIEW 和 CLOSE 现在保持在同一位置。触屏上再次点按钮、点面板外或拖动花束均可收起设置。日历会给关闭按钮留出位置，横屏和时钟模式下也能操作。 / On the daily bouquet page, VIEW and CLOSE now share one stable touch target. Tap again, tap outside or drag the bouquet to dismiss the controls. Keep the button accessible with the calendar open, in landscape and in clock mode.
+
 ## DailyFlora 日常花束 / Daily composition - 2026-12-20
 
 - 按用户确认的方案，将花材分配、三种穗形、花茎与叶片连接和多角度构图检查接入 12 月 20 日起的普通高精度花束。加入十二组同日对照和窄屏取景。历史日期、特别版和中低画质沿用原路径。 / Adopted the approved high-detail generator for ordinary dates from December 20, 2026. It now varies companion flowers and spike silhouettes, shares curved stem paths with leaf nodes, checks nine views and fits narrow screens. Added twelve comparisons while preserving the archive, special editions and lighter renderers.
