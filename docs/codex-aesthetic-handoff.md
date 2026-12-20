@@ -2,11 +2,11 @@
 
 最后更新：2026-12-20
 
-## 2026-12-20 日常花束本地重构稿
+## 2026-12-20 日常花束定稿
 
-用户已要求实际重构花型、枝叶和整束构图，同时珍惜她的赛博美感。不要要求用户重新描述花材关系、打分或补训练照片。用户尚未验收重构结果。先看 [十二组同步旋转对照](./composition-study.html?daily=1) 和 [回放说明](./bouquet-feedback-review-2026-12-20.md)。
+用户已要求实际重构花型、枝叶和整束构图，同时珍惜她的赛博美感。不要要求用户重新描述花材关系、打分或补训练照片。用户已确认采用 `419dd94f` 的日常花束。独立实验和其他候选的状态保持不变。先看 [十二组同步旋转对照](./composition-study.html?daily=1) 和 [回放说明](./bouquet-feedback-review-2026-12-20.md)。
 
-- 当前分支普通首页默认在 2026-12-20 及以后、高精度使用 `daily`。日期分界由本次实现选定。历史日期、特别版和中低精度沿用原路径，`?structure=classic` 可看原样。独立试验 `?structure=relations`、`?structure=botanical` 仍保留。下文试验阶段关于首页的描述仅适用于各自时期。
+- 普通首页默认在 2026-12-20 及以后、高精度使用 `daily`。日期分界由本次实现选定。历史日期、特别版和中低精度沿用原路径，`?structure=classic` 可看原样。独立试验 `?structure=relations`、`?structure=botanical` 仍保留。下文试验阶段关于首页的描述仅适用于各自时期。
 - 主题和日期仍决定原始配方。`src/dailyComposition.ts` 负责分配、定形、叶枝衬托和九个角度的检查。`src/bouquetScene.ts` 应用位置和方向，再定花茎与已确认叶片。投影检查仅估计花心附近的重叠。请实际旋转观察小花数量、暗部、留白和轮廓。
 - 用 `DAILYFLORA_REPLAY=1 node --test tests/*.test.ts` 对照完整区间。顺序运行两个构建后用 `node scripts/botanical-review.mjs --daily` 生成离线文件 `.codex/runtime/DailyFlora-Daily.html`。此文件可以不联网直接查看。
 

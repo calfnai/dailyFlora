@@ -1,8 +1,8 @@
 # DailyFlora Changelog
 
-## Unreleased - 2026-12-20
+## DailyFlora 日常花束 / Daily composition - 2026-12-20
 
-- 本地重构稿将花材分配、三种穗形、花茎与叶片连接和多角度构图检查接入 12 月 20 日起的普通高精度花束。加入十二组同日对照和窄屏取景。历史日期、特别版和中低画质沿用原路径。 / Reworked the local high-detail generator for ordinary dates from December 20, 2026. It now varies companion flowers and spike silhouettes, shares curved stem paths with leaf nodes, checks nine views and fits narrow screens. Added twelve comparisons while preserving the archive, special editions and lighter renderers.
+- 按用户确认的方案，将花材分配、三种穗形、花茎与叶片连接和多角度构图检查接入 12 月 20 日起的普通高精度花束。加入十二组同日对照和窄屏取景。历史日期、特别版和中低画质沿用原路径。 / Adopted the approved high-detail generator for ordinary dates from December 20, 2026. It now varies companion flowers and spike silhouettes, shares curved stem paths with leaf nodes, checks nine views and fits narrow screens. Added twelve comparisons while preserving the archive, special editions and lighter renderers.
 
 ### 同日早期试验 / Earlier studies
 
