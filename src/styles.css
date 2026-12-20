@@ -2758,21 +2758,12 @@ body.is-clock-visible:not(.is-special) .controls {
   z-index: 22;
 }
 
+body.is-clock-visible:not(.is-special) .date-calendar {
+  z-index: 23;
+}
+
 body.is-clock-visible:not(.is-special) .controls:not(.is-expanded) {
   opacity: 0.38;
-}
-
-body.is-clock-visible:not(.is-special) .controls {
-  opacity: 0;
-  pointer-events: none;
-  right: max(54px, calc(env(safe-area-inset-right) + 30px));
-  bottom: max(54px, calc(env(safe-area-inset-bottom) + 30px));
-}
-
-body.is-clock-visible:not(.is-special) .controls.is-expanded .controls-toggle {
-  min-width: 108px;
-  height: 52px;
-  font-size: 11px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2880,6 +2871,46 @@ body.is-clock-visible:not(.is-special) .controls.is-expanded .controls-toggle {
   body:not(.is-special) .release-mark {
     top: max(20px, calc(env(safe-area-inset-top) + 8px));
     left: max(72px, calc(env(safe-area-inset-left) + 58px));
+  }
+}
+
+/* Keep the touch target in the same place when VIEW becomes CLOSE. */
+@media (max-width: 680px), (max-height: 520px), (pointer: coarse) {
+  body:not(.is-special) .controls {
+    --view-inset: max(28px, calc(env(safe-area-inset-bottom) + 16px));
+    bottom: var(--view-inset);
+    border-width: 0;
+  }
+
+  body:not(.is-special) .controls-toggle,
+  body:not(.is-special) .controls.is-expanded .controls-toggle {
+    min-width: 84px;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 10px;
+    transform: none;
+    touch-action: manipulation;
+  }
+
+  body:not(.is-special) .controls.is-expanded .controls-toggle span::before {
+    content: "×";
+    margin-right: 5px;
+    font: 16px/1 system-ui, sans-serif;
+    vertical-align: -1px;
+  }
+
+  body:not(.is-special) .controls-toggle::after {
+    display: none;
+  }
+
+  body:not(.is-special) .controls.is-expanded .controls-panel {
+    background: rgb(8 9 13 / 96%);
+    width: max-content;
+    max-width: min(560px, calc(100vw - 56px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    max-height: calc(100vh - var(--view-inset) - 134px);
+    max-height: calc(100dvh - var(--view-inset) - 134px - env(safe-area-inset-top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 

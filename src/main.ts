@@ -307,8 +307,11 @@ const ui = {
   qualityLabel
 };
 
+const touchControls = window.matchMedia('(pointer: coarse)');
+const compactViewport = window.matchMedia('(max-width: 680px), (max-height: 520px)');
+
 function syncInterfaceButtonAlignment() {
-  if (document.body.classList.contains('is-special') || window.innerWidth <= 680 || !dailyMark) {
+  if (document.body.classList.contains('is-special') || compactViewport.matches || touchControls.matches || !dailyMark) {
     ui.controls.style.removeProperty('top');
     ui.controls.style.removeProperty('bottom');
     return;
@@ -552,6 +555,7 @@ function updateClockSettings(next: Partial<IdleClockSettings>) {
 }
 
 function showClock(source: ClockDisplaySource) {
+  if (source === 'auto' && !specialReference && !ui.controlsPanel.hidden) setControlsExpanded(false);
   clockDisplaySource = source;
   idleClock.resetPointerReference();
   const quote = clockQuotes[Math.floor(Math.random() * clockQuotes.length)];
@@ -1060,26 +1064,40 @@ function revealUi() {
     }, ui.controls.classList.contains('is-expanded') ? 3600 : 2600);
     return;
   }
-  if (!ui.controls.classList.contains('is-expanded')) return;
-  hideTimer = window.setTimeout(() => {
-    ui.controls.classList.remove('is-expanded');
-    ui.controls.classList.add('is-collapsed');
-    ui.controlsPanel.hidden = true;
-    ui.controlsToggleButton.setAttribute('aria-expanded', 'false');
-    ui.controlsToggleButton.setAttribute('aria-label', t('view.show'));
-    ui.controlsToggleButton.title = t('view.show');
-    updateInterfaceLanguage(interfaceLanguage);
-  }, 3600);
+  // The date picker lives outside the panel. Keep its parent open while choosing a day.
+  // On touch screens the timer can swap CLOSE back to VIEW just as a finger lands.
+  if (ui.controlsPanel.hidden || !calendarPanel.hidden || touchControls.matches) return;
+  hideTimer = window.setTimeout(() => setControlsExpanded(false), 3600);
+}
+
+function syncViewToggle() {
+  const expanded = !ui.controlsPanel.hidden;
+  const button = ui.controlsToggleButton;
+  const label = t(expanded ? 'view.hide' : 'view.show');
+  button.setAttribute('aria-expanded', String(expanded));
+  button.setAttribute('aria-label', label);
+  if (specialReference) {
+    button.title = label;
+    return;
+  }
+  const copy = button.querySelector<HTMLElement>('[data-interface-copy="view"]');
+  if (copy) copy.textContent = t(expanded ? 'index.hideView' : 'index.view');
+  if (expanded) {
+    delete button.dataset.tooltip;
+    button.removeAttribute('title');
+  } else {
+    button.dataset.tooltip = label;
+    button.title = label;
+  }
 }
 
 function setControlsExpanded(expanded: boolean) {
+  if (!expanded && !specialReference) closeCalendar();
   ui.controls.classList.toggle('is-expanded', expanded);
   ui.controls.classList.toggle('is-collapsed', !expanded);
   ui.controlsPanel.hidden = !expanded;
-  ui.controlsToggleButton.setAttribute('aria-expanded', String(expanded));
-  ui.controlsToggleButton.setAttribute('aria-label', expanded ? t('view.hide') : t('view.show'));
-  ui.controlsToggleButton.title = expanded ? t('view.hide') : t('view.show');
-  if (!specialReference) updateInterfaceLanguage(interfaceLanguage);
+  // A tap must not rebuild the locale switcher or refresh the whole page's labels.
+  syncViewToggle();
   revealUi();
 }
 
@@ -1088,10 +1106,9 @@ function updateInterfaceLanguage(language: Locale) {
   saveLocale(language);
   window.dailyfloraT = (key, values) => formatTranslation(interfaceLanguage, key, values);
   configureDocument(language, 'home', '');
-  document.querySelectorAll<HTMLElement>('[data-interface-copy]').forEach((element) => {
-    const key = element.dataset.interfaceCopy as 'index' | 'view';
-    element.textContent = key === 'view' && ui.controls.classList.contains('is-expanded') ? t('index.hideView') : t(`index.${key}`);
-  });
+  const indexCopy = siteMenuToggle?.querySelector<HTMLElement>('[data-interface-copy="index"]');
+  if (indexCopy) indexCopy.textContent = t('index.index');
+  syncViewToggle();
   setupLocaleSwitcher(languageSwitcher, language, (nextLocale) => {
     updateInterfaceLanguage(nextLocale);
     if (activeTutorialKind) showInlineTutorial(activeTutorialKind);
@@ -1144,7 +1161,6 @@ function applyStaticCopy() {
   siteMenu?.setAttribute('aria-label', t('index.siteMenu'));
 
   const tooltipBySelector: Array<[string, string]> = [
-    ['#controls-toggle', ui.controls.classList.contains('is-expanded') ? 'view.hide' : 'view.show'],
     ['#review-dashboard-link', 'index.debug'],
     ['#today-button', 'view.date'],
     ['#shuffle-button', 'view.random'],
@@ -1169,13 +1185,8 @@ function applyStaticCopy() {
     const element = document.querySelector<HTMLElement>(selector);
     if (!element) return;
     const value = t(key);
-    if (selector === '#controls-toggle' && ui.controls.classList.contains('is-expanded')) {
-      delete element.dataset.tooltip;
-      element.removeAttribute('title');
-    } else {
-      element.dataset.tooltip = value;
-      element.setAttribute('title', value);
-    }
+    element.dataset.tooltip = value;
+    element.setAttribute('title', value);
     if (element instanceof HTMLButtonElement || element instanceof HTMLAnchorElement) {
       element.setAttribute('aria-label', value);
     }
@@ -1330,18 +1341,24 @@ function positionCalendarPanel() {
   if (!todayButton) return;
   const margin = 12;
   const buttonRect = todayButton.getBoundingClientRect();
+  const lowerEdge = specialReference
+    ? document.documentElement.clientHeight
+    : ui.controlsToggleButton.getBoundingClientRect().top;
+  // Leave CLOSE reachable even when the calendar has to scroll in landscape.
+  if (!specialReference) {
+    calendarPanel.style.maxHeight = Math.max(0, lowerEdge - 2 * margin) + 'px';
+  }
   const panelRect = calendarPanel.getBoundingClientRect();
   const panelWidth = panelRect.width || 292;
   const panelHeight = panelRect.height || 332;
   const viewportWidth = document.documentElement.clientWidth;
-  const viewportHeight = document.documentElement.clientHeight;
   const preferredLeft = buttonRect.right - panelWidth;
   const left = THREEClamp(preferredLeft, margin, Math.max(margin, viewportWidth - panelWidth - margin));
   const aboveTop = buttonRect.top - panelHeight - 10;
   const belowTop = buttonRect.bottom + 10;
   const hasRoomAbove = aboveTop >= margin;
   const preferredTop = hasRoomAbove ? aboveTop : belowTop;
-  const top = THREEClamp(preferredTop, margin, Math.max(margin, viewportHeight - panelHeight - margin));
+  const top = THREEClamp(preferredTop, margin, Math.max(margin, lowerEdge - panelHeight - margin));
 
   calendarPanel.style.left = `${left}px`;
   calendarPanel.style.top = `${top}px`;
@@ -1811,6 +1828,13 @@ siteMenuToggle?.addEventListener('click', () => {
 
 document.addEventListener('pointerdown', (event) => {
   const target = event.target;
+  if (
+    !specialReference && !ui.controlsPanel.hidden && !inlineTutorialDialog?.open &&
+    target instanceof Node && !ui.controls.contains(target) && !calendarPanel.contains(target)
+  ) {
+    // Let the same pointer continue rotating the bouquet or opening INDEX.
+    setControlsExpanded(false);
+  }
   if (siteMenuPanel && siteMenu && !siteMenuPanel.hidden && target instanceof Node && !siteMenu.contains(target)) {
     toggleSiteMenu(false);
   }
@@ -1829,6 +1853,10 @@ document.addEventListener('pointerdown', (event) => {
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     toggleSiteMenu(false);
+    if (!specialReference && !ui.controlsPanel.hidden && !inlineTutorialDialog?.open) {
+      setControlsExpanded(false);
+      ui.controlsToggleButton.focus({ preventScroll: true });
+    }
     if (clockDisplaySource) hideClock();
   }
 });
@@ -2220,8 +2248,8 @@ window.addEventListener('resize', () => {
     applyRotationSettings();
     setLabels();
   }
-  if (!calendarPanel.hidden) positionCalendarPanel();
   syncInterfaceButtonAlignment();
+  if (!calendarPanel.hidden) positionCalendarPanel();
 });
 
 ['pointerdown', 'touchstart', 'keydown'].forEach((eventName) => {
