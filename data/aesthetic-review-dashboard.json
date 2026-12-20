@@ -1,5 +1,37 @@
 {
-  "updatedAt": "2026-08-16",
+  "updatedAt": "2026-12-20",
+  "dailyComposition": {
+    "status": "accepted",
+    "date": "2026-12-20",
+    "source": "bouquet-feedback-review-2026-12-20.md",
+    "scope": "保留赛博美感。普通高精度花束按日期接入新构图，历史回放、四个特别版和独立 SciFi 保留。用户已确认采用 419dd94f 的日常花束生成逻辑。",
+    "checks": ["同角色等量分配", "穗轴底端接茎", "单茎叶材归属", "八方和高角度投影", "同花型聚集与主花重叠"],
+    "links": ["./composition-study.html?daily=1", "./primitive-lab.html?spike=hyacinth", "./primitive-lab.html?spike=liatris", "./primitive-lab.html?spike=snapdragon"]
+  },
+  "feedbackReplay": {
+    "status": "experiment",
+    "date": "2026-12-20",
+    "source": "bouquet-feedback-review-2026-12-20.md",
+    "scope": "复核 6 月至 8 月的花束原始反馈和 12 月的保留要求。普通花束原样为对照，右侧结构试验未验收。",
+    "links": ["./composition-study.html?replay=1"]
+  },
+  "compositionStudy": {
+    "date": "2026-12-20",
+    "ownerFeedback": "保留 DailyFlora 现有的赛博美感。发送照片学习和口述花束关系都难以解决问题。",
+    "status": "experiment",
+    "scope": "沿用同一束原版花，逐项对照。保留原样和跳过是不同的选择。试验未改动已验收记录。",
+    "links": ["./composition-study.html"]
+  },
+  "botanicalStudy": {
+    "status": "study-only",
+    "date": "2026-12-20",
+    "scope": "独立结构样稿，保留正式花束与定稿记录。先看三种轮廓的正侧背面，再检查花托、叶片归属与遮挡。",
+    "links": [
+      "./botanical-lab.html?habit=meadow&date=2026-12-20",
+      "./botanical-lab.html?habit=spire&date=2026-12-20",
+      "./botanical-lab.html?habit=cascade&date=2026-12-20"
+    ]
+  },
   "gate": {
     "status": "pass",
     "title": "0.73 正式源头花型门禁已更新",
